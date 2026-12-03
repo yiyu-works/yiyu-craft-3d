@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Handcraft 3D Studio · 横竖屏电影级宣传片舞台</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #efe3cb;
+      font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      position: relative;
+    }
+    #stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .paper-grade {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(255, 245, 222, 0.0) 54%, rgba(56, 32, 16, 0.34) 100%),
+        linear-gradient(180deg, rgba(247, 236, 212, 0.14) 0%, rgba(247, 236, 212, 0.0) 15%, rgba(34, 19, 9, 0.18) 100%);
+    }
+    .watermark-frame {
+      position: absolute; inset: min(2.2vw, 22px); z-index: 5; pointer-events: none;
+      border: 2px solid rgba(245, 232, 204, 0.42);
+      box-shadow: inset 0 0 0 6px rgba(182, 59, 42, 0.12);
+      border-radius: 6px;
+    }
+    .wipe-layer { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+    .fg-cutout {
+      position: absolute; will-change: transform, opacity;
+      filter: drop-shadow(0 24px 36px rgba(24, 12, 5, 0.44));
+      transform-origin: center bottom;
+    }
+    .lattice-wrap { position: absolute; inset: 0; z-index: 16; pointer-events: none; overflow: hidden; perspective: 1800px; }
+    .lattice-door { position: absolute; top: -2%; width: 52%; height: 104%; will-change: transform, opacity; filter: drop-shadow(0 0 42px rgba(20, 8, 4, 0.65)); }
+    .lattice-door.left { left: -2%; transform-origin: left center; }
+    .lattice-door.right { right: -2%; transform-origin: right center; }
+
+    .chapter-seal {
+      position: absolute; top: 4.8%; right: 3.4%; z-index: 14;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 16px;
+      background: rgba(250, 242, 224, 0.94); border: 2px solid rgba(120, 74, 40, 0.52);
+      border-radius: 10px; box-shadow: 0 16px 38px rgba(20, 10, 4, 0.38), inset 0 0 0 3px rgba(182, 59, 42, 0.16);
+      opacity: 0;
+    }
+    .chapter-seal .red-dot { width: 38px; height: 38px; border-radius: 6px; background: #b63b2a; color: #fbf2df; font-size: 20px; font-weight: 700; display: grid; place-items: center; }
+    .chapter-seal .vert-txt { writing-mode: vertical-rl; font-size: 28px; font-weight: 800; letter-spacing: 0.24em; color: #2b1a10; }
+
+    .finale-overlay {
+      position: absolute; inset: 0; z-index: 18; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 5.5vh 4vw 4.5vh; opacity: 0;
+    }
+    .finale-top { display: flex; flex-direction: column; align-items: center; max-width: 90%; }
+    .title-plaque {
+      display: flex; align-items: center; gap: 22px; padding: 20px 46px;
+      background: linear-gradient(180deg, rgba(252, 246, 232, 0.96), rgba(240, 225, 196, 0.95));
+      border: 3px solid #8a562c; border-radius: 16px;
+      box-shadow: 0 26px 64px rgba(12, 6, 3, 0.58), inset 0 0 0 5px rgba(182, 59, 42, 0.26);
+    }
+    .hero-seal {
+      width: 74px; height: 74px; flex: none; border-radius: 12px;
+      background: linear-gradient(145deg, #cc4330, #962719);
+      color: #fdf4e2; font-size: 42px; font-weight: 900; display: grid; place-items: center;
+      box-shadow: inset 0 0 0 2.5px rgba(255, 236, 200, 0.6);
+    }
+    .hero-title {
+      font-size: clamp(46px, 5.2vw, 94px); font-weight: 900; letter-spacing: 0.14em; line-height: 1.08;
+      background: linear-gradient(180deg, #bc3825 0%, #872315 55%, #5c160c 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin-top: 16px; padding: 9px 30px; border-radius: 999px;
+      background: rgba(28, 17, 11, 0.84); border: 1.5px solid rgba(242, 208, 138, 0.78);
+      color: #fcebc4; font-size: clamp(20px, 1.8vw, 30px); letter-spacing: 0.24em; font-weight: 700;
+    }
+    .hero-footer {
+      padding: 8px 26px; border-radius: 999px; background: rgba(22, 14, 9, 0.72);
+      border: 1px solid rgba(236, 206, 150, 0.45); color: rgba(250, 236, 206, 0.92);
+      font-size: clamp(16px, 1.25vw, 21px); letter-spacing: 0.26em;
+    }
+
+    /* Portrait 9:16 safe-zone tuning (Douyin / Xiaohongshu / Video Channel) */
+    body.portrait .finale-overlay { padding: 11vh 6vw 13vh; }
+    body.portrait .title-plaque { padding: 20px 30px; gap: 16px; }
+    body.portrait .hero-seal { width: 64px; height: 64px; font-size: 36px; }
+    body.portrait .hero-title { font-size: 62px; }
+    body.portrait .hero-sub { font-size: 24px; letter-spacing: 0.18em; }
+    body.portrait .chapter-seal { top: 8.5vh; right: 5vw; }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/build/three.module.js",
+      "three/addons/": "../vendor/three/examples/jsm/",
+      "papercraft/": "../"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="paper-grade"></div>
+  <div class="watermark-frame"></div>
+
+  <!-- Optional foreground wipe cutouts: swap sprite filenames to match your project -->
+  <div class="wipe-layer">
+    <img id="fg-curtain-l" class="fg-cutout" src="../assets/sprites/tree_willow.png" onerror="this.style.display='none'" style="left:-8vw; bottom:-6vh; height:108vh;" />
+    <img id="fg-curtain-r" class="fg-cutout" src="../assets/sprites/tree_pine.png" onerror="this.style.display='none'" style="right:-10vw; bottom:-5vh; height:104vh;" />
+    <img id="fg-wipe-2" class="fg-cutout" src="../assets/sprites/tree_peach_blossom.png" onerror="this.style.display='none'" style="left:-20vw; top:-16vh; height:145vh; opacity:0;" />
+  </div>
+
+  <!-- Craft-adaptive sliding doors (recolored automatically by themes.js / craft style) -->
+  <div class="lattice-wrap">
+    <svg id="door-left" class="lattice-door left" viewBox="0 0 980 1120" preserveAspectRatio="none">
+      <defs>
+        <pattern id="patL" width="140" height="140" patternUnits="userSpaceOnUse">
+          <rect width="140" height="140" fill="#efe3cb" fill-opacity="0.93" />
+          <circle cx="70" cy="70" r="18" fill="none" stroke="#b93e2e" stroke-width="5"/>
+          <rect x="6" y="6" width="128" height="128" fill="none" stroke="#a63324" stroke-width="9"/>
+          <path d="M6 6 L134 134 M134 6 L6 134" stroke="#b93e2e" stroke-width="4" opacity="0.65"/>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="980" height="1120" fill="#8f2418"/>
+      <rect x="44" y="44" width="876" height="726" fill="url(#patL)" stroke="#61170e" stroke-width="18"/>
+      <rect x="44" y="796" width="876" height="280" fill="#7c1d13" stroke="#52110a" stroke-width="14"/>
+      <rect x="84" y="832" width="796" height="208" fill="#8e2519" stroke="#e2b458" stroke-width="4" opacity="0.9"/>
+      <rect x="920" y="0" width="60" height="1120" fill="#7c1e13" stroke="#3c0d07" stroke-width="6"/>
+      <circle cx="945" cy="560" r="24" fill="#e5b858" stroke="#4a2310" stroke-width="5"/>
+    </svg>
+    <svg id="door-right" class="lattice-door right" viewBox="0 0 980 1120" preserveAspectRatio="none">
+      <defs>
+        <pattern id="patR" width="140" height="140" patternUnits="userSpaceOnUse">
+          <rect width="140" height="140" fill="#efe3cb" fill-opacity="0.93" />
+          <circle cx="70" cy="70" r="18" fill="none" stroke="#b93e2e" stroke-width="5"/>
+          <rect x="6" y="6" width="128" height="128" fill="none" stroke="#a63324" stroke-width="9"/>
+          <path d="M6 6 L134 134 M134 6 L6 134" stroke="#b93e2e" stroke-width="4" opacity="0.65"/>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="980" height="1120" fill="#8f2418"/>
+      <rect x="60" y="44" width="876" height="726" fill="url(#patR)" stroke="#61170e" stroke-width="18"/>
+      <rect x="60" y="796" width="876" height="280" fill="#7c1d13" stroke="#52110a" stroke-width="14"/>
+      <rect x="100" y="832" width="796" height="208" fill="#8e2519" stroke="#e2b458" stroke-width="4" opacity="0.9"/>
+      <rect x="0" y="0" width="60" height="1120" fill="#7c1e13" stroke="#3c0d07" stroke-width="6"/>
+      <circle cx="35" cy="560" r="24" fill="#e5b858" stroke="#4a2310" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <!-- Customize Title, Seal & Footer for your project -->
+  <div class="chapter-seal" id="chapter-seal">
+    <div class="red-dot" id="seal-char">壹</div>
+    <div class="vert-txt" id="seal-text">第一幕</div>
+  </div>
+  <div class="finale-overlay" id="finale-overlay">
+    <div class="finale-top">
+      <div class="title-plaque" id="title-plaque">
+        <div class="hero-seal">作</div>
+        <div class="hero-title">作品主标题</div>
+      </div>
+      <div class="hero-sub" id="hero-sub">3D 手工微缩视觉短片</div>
+    </div>
+    <div class="hero-footer" id="hero-footer">Handcraft 3D Studio · 原创微缩世界</div>
+  </div>
+
+  <script type="module">
+    import { getThemeById } from '../themes.js';
+
+    const params = new URLSearchParams(location.search);
+    const isPortrait = window.innerHeight > window.innerWidth || params.get('aspect') === '9:16';
+    if (isPortrait) document.body.classList.add('portrait');
+
+    const stage = document.getElementById('stage');
+    const elPaperGrade = document.querySelector('.paper-grade');
+    const elFrame = document.querySelector('.watermark-frame');
+    const elCurL = document.getElementById('fg-curtain-l');
+    const elCurR = document.getElementById('fg-curtain-r');
+    const elWipe2 = document.getElementById('fg-wipe-2');
+    const elDoorL = document.getElementById('door-left');
+    const elDoorR = document.getElementById('door-right');
+    const elSeal = document.getElementById('chapter-seal');
+    const elSealChar = document.getElementById('seal-char');
+    const elSealText = document.getElementById('seal-text');
+    const elFinale = document.getElementById('finale-overlay');
+    const elPlaque = document.getElementById('title-plaque');
+    const elSub = document.getElementById('hero-sub');
+    const elFooter = document.getElementById('hero-footer');
+
+    // Auto-mount whichever 3D stage exists in the project root: popup-book.js (Mode B) or stage-scene.js (Mode A)
+    let engine = null;
+    let isBook = false;
+    try {
+      const mod = await import('../popup-book.js');
+      await mod.createPopUpBook({ container: stage, onPageChange() {}, onTurnState() {} });
+      engine = window.__BOOK__;
+      isBook = true;
+    } catch {
+      const mod = await import('../stage-scene.js');
+      engine = await mod.createMiniatureStage({ container: stage });
+    }
+
+    // Automatically widen camera distance on portrait 9:16 so full miniature stays framed
+    const distScale = isPortrait ? 1.38 : 1.0;
+
+    function applyVideoTheme(themeId) {
+      const th = getThemeById(themeId);
+      stage.style.filter = th.stageFilter || 'none';
+      if (elPaperGrade && th.vignette) elPaperGrade.style.background = th.vignette;
+      if (elFrame) {
+        if (th.frameBorder) elFrame.style.border = th.frameBorder;
+        if (th.frameShadow) elFrame.style.boxShadow = th.frameShadow;
+      }
+      if (th.door) {
+        const d = th.door;
+        for (const svg of [elDoorL, elDoorR]) {
+          const rects = svg.querySelectorAll(':scope > rect');
+          if (rects[0]) rects[0].setAttribute('fill', d.outer);
+          if (rects[1]) rects[1].setAttribute('stroke', d.stroke);
+          if (rects[2]) { rects[2].setAttribute('fill', d.waist); rects[2].setAttribute('stroke', d.stroke); }
+          if (rects[3]) { rects[3].setAttribute('fill', d.outer); rects[3].setAttribute('stroke', d.trim); }
+          if (rects[4]) rects[4].setAttribute('fill', d.stroke);
+          const knob = svg.querySelector(':scope > circle');
+          if (knob) knob.setAttribute('fill', d.trim);
+          const pat = svg.querySelector('pattern');
+          if (pat) {
+            const pr = pat.querySelectorAll('rect');
+            if (pr[0]) pr[0].setAttribute('fill', d.paper);
+            if (pr[1]) pr[1].setAttribute('stroke', d.line);
+            const pc = pat.querySelector('circle');
+            if (pc) pc.setAttribute('stroke', d.line);
+            const pp = pat.querySelectorAll('path');
+            if (pp[0]) pp[0].setAttribute('stroke', d.accent);
+          }
+        }
+      }
+      if (engine?.applyThemeOverride) engine.applyThemeOverride(th.lighting);
+      return th;
+    }
+    applyVideoTheme(params.get('theme') || 'xuan-classic');
+
+    const SHOWCASE_PAGES = isBook
+      ? [0, 3, 7, 11].map((i) => Math.min(i, engine.pageCount - 1))
+      : [0, 0, 0, 0];
+    if (isBook) {
+      for (const idx of SHOWCASE_PAGES) engine.setPageImmediate(idx);
+      engine.setPageImmediate(SHOWCASE_PAGES[0]);
+    }
+
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+    const easeInOutCubic = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    const springOut = (t) => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+    let lastPageIdx = -1;
+    function ensurePage(idx) {
+      if (isBook && lastPageIdx !== idx) { engine.setPageImmediate(idx); lastPageIdx = idx; }
+    }
+    function setCam(pos, target) {
+      engine.setCamera([pos[0] * distScale, pos[1] * distScale, pos[2] * distScale], target);
+    }
+    function setChapterSeal(visible, ch, txt, enterT) {
+      if (!visible) { elSeal.style.opacity = '0'; return; }
+      elSealChar.textContent = ch; elSealText.textContent = txt;
+      const s = springOut(enterT);
+      elSeal.style.opacity = String(clamp(enterT * 2.5));
+      elSeal.style.transform = `translateY(${lerp(-54, 0, s)}px) scale(${lerp(0.88, 1, s)})`;
+    }
+
+    // Default 10.0s high-density sample choreography (expand acts for 20s / 38s full film)
+    function seek(sec) {
+      const t = clamp(sec, 0, 10.0);
+      const [P0, P1, P2, P3] = SHOWCASE_PAGES;
+
+      if (t < 1.35) {
+        const u = easeOutCubic(t / 1.15);
+        const op = 1 - clamp((t - 0.85) / 0.45);
+        elCurL.style.opacity = String(op); elCurR.style.opacity = String(op);
+        elCurL.style.transform = `translateX(${lerp(340, -1080, u)}px) rotate(${lerp(6, -16, u)}deg)`;
+        elCurR.style.transform = `translateX(${lerp(-340, 1120, u)}px) rotate(${lerp(-6, 16, u)}deg)`;
+      } else { elCurL.style.opacity = '0'; elCurR.style.opacity = '0'; }
+
+      if (t >= 4.55 && t <= 6.20) {
+        const closed = t < 5.10 ? easeInOutCubic((t - 4.60) / 0.50) : t < 5.36 ? 1.0 : 1.0 - easeOutCubic((t - 5.36) / 0.78);
+        elDoorL.style.opacity = '1'; elDoorR.style.opacity = '1';
+        elDoorL.style.transform = `translateX(${-(1 - closed) * 105}%) rotateY(${(1 - closed) * 14}deg)`;
+        elDoorR.style.transform = `translateX(${(1 - closed) * 105}%) rotateY(${-(1 - closed) * 14}deg)`;
+      } else { elDoorL.style.opacity = '0'; elDoorR.style.opacity = '0'; }
+
+      if (t >= 7.85 && t <= 8.75) {
+        const u = easeInOutCubic((t - 7.85) / 0.85);
+        elWipe2.style.opacity = '1';
+        elWipe2.style.transform = `translate(${lerp(-1400, 2200, u)}px, ${lerp(550, -520, u)}px) rotate(${lerp(-20, 18, u)}deg)`;
+      } else { elWipe2.style.opacity = '0'; }
+
+      elFinale.style.opacity = '0';
+      if (t < 2.35) {
+        ensurePage(P0);
+        const u = easeInOutCubic(t / 2.35);
+        setCam([lerp(-3.8, 1.4, u), lerp(12.2, 15.2, u), lerp(18.8, 22.8, u)], [0, 1.0, 0.9]);
+        engine.renderAtTime(1.5 + t * 1.15, 0);
+        setChapterSeal(t > 0.55, '壹', '第一幕', (t - 0.55) / 0.55);
+      } else if (t < 3.65 && isBook) {
+        lastPageIdx = -1;
+        const turnU = (t - 2.35) / 1.30;
+        setCam([lerp(1.4, -2.6, easeInOutCubic(turnU)), lerp(15.2, 17.5, easeInOutCubic(turnU)), lerp(22.8, 23.5, easeInOutCubic(turnU))], [0, 0.9, 0.6]);
+        engine.setTurnPhase(P0, P1, 1, turnU);
+        setChapterSeal(false);
+      } else if (t < 5.20) {
+        ensurePage(P1);
+        const u = easeInOutCubic((t - 3.65) / 1.55);
+        setCam([lerp(-2.6, 3.2, u), lerp(17.5, 13.8, u), lerp(23.5, 19.6, u)], [0, 1.0, 1.0]);
+        engine.renderAtTime(1.0 + (t - 3.65) * 1.3, 1);
+        setChapterSeal(t < 4.70, '贰', '第二幕', (t - 3.65) / 0.45);
+      } else if (t < 8.28) {
+        ensurePage(P2);
+        const u = easeInOutCubic((t - 5.20) / 3.08);
+        setCam([lerp(4.2, -2.8, u), lerp(13.2, 16.4, u), lerp(19.2, 22.8, u)], [0, 1.1, 0.6]);
+        engine.renderAtTime(1.5 + (t - 5.20) * 1.2, 1);
+        setChapterSeal(t > 5.75 && t < 8.05, '叁', '第三幕', (t - 5.75) / 0.50);
+      } else {
+        ensurePage(P3);
+        const u = easeOutCubic((t - 8.28) / 1.72);
+        setCam([0, lerp(16.8, 19.8, u), lerp(22.6, 27.0, u)], [0, lerp(1.2, 2.2, u), lerp(0.4, -0.4, u)]);
+        engine.renderAtTime(2.5 + (t - 8.28) * 1.15, -1);
+        setChapterSeal(false);
+        const titleT = (t - 8.48) / 0.65;
+        const subT = (t - 8.85) / 0.55;
+        if (titleT > 0) {
+          elFinale.style.opacity = '1';
+          const sp = springOut(titleT);
+          elPlaque.style.opacity = String(clamp(titleT * 2.5));
+          elPlaque.style.transform = `translateY(${lerp(-90, 0, sp)}px) scale(${lerp(0.68, 1.0, sp)})`;
+        }
+        elSub.style.opacity = subT > 0 ? String(easeOutCubic(subT)) : '0';
+        elFooter.style.opacity = subT > 0.2 ? String(easeOutCubic((subT - 0.2) / 0.8)) : '0';
+      }
+    }
+
+    seek(0);
+    const api = { seek, setTheme: applyVideoTheme, duration: 10.0 };
+    window.__VIDEO__ = api;
+    window.__PROMO__ = api;
+  </script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Handcraft 3D Studio · 电影级羊毛毡定格动画舞台（Eye-Level Stop-Motion）</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #4e3826;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      position: relative;
+    }
+    #stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    /* Shallow-DOF cinematic macro atmosphere: soft sunlit bokeh glow + warm vignette */
+    .cinema-grade {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(255, 248, 232, 0.0) 52%, rgba(28, 17, 9, 0.42) 100%),
+        linear-gradient(180deg, rgba(32, 20, 11, 0.22) 0%, rgba(32, 20, 11, 0) 20%, rgba(24, 14, 8, 0) 76%, rgba(20, 12, 6, 0.48) 100%);
+    }
+
+    /* Subtle out-of-focus macro foreground framing foliage (shallow depth of field) */
+    .fg-bokeh {
+      position: absolute; z-index: 6; pointer-events: none;
+      filter: blur(5.5px) brightness(0.92);
+      opacity: 0.72;
+      will-change: transform, opacity;
+    }
+
+    /* Signature Handmade Stitched Cream Title / Ending Card (inspired by stop-motion cinema) */
+    .stitch-card-wrap {
+      position: absolute; inset: 0; z-index: 18; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; opacity: 0;
+    }
+    .stitch-card-wrap.top-mode { justify-content: flex-start; padding-top: 10vh; }
+    .stitch-card {
+      position: relative;
+      min-width: min(76vw, 660px);
+      padding: 26px 54px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #fbf4e4 0%, #f3e6cc 100%);
+      box-shadow: 0 22px 54px rgba(18, 10, 4, 0.46), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px;
+    }
+    .stitch-svg {
+      position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px);
+      overflow: visible; pointer-events: none;
+    }
+    .stitch-rect {
+      fill: none; stroke: #c9684b; stroke-width: 3.2;
+      stroke-dasharray: 12 9; stroke-linecap: round;
+    }
+    .stitch-title {
+      font-size: clamp(44px, 5.2vw, 76px); font-weight: 900;
+      letter-spacing: 0.14em; color: #2b2630; line-height: 1.15;
+      white-space: nowrap;
+    }
+    .stitch-sub {
+      font-size: clamp(16px, 1.5vw, 24px); font-weight: 600;
+      letter-spacing: 0.12em; color: #6f5848;
+    }
+    .stitch-pill {
+      padding: 6px 22px; border-radius: 8px;
+      background: rgba(34, 24, 18, 0.72);
+      border: 1px solid rgba(250, 236, 210, 0.36);
+      color: #f9eed8; font-size: clamp(16px, 1.6vw, 24px);
+      font-weight: 600; letter-spacing: 0.22em;
+    }
+
+    /* Minimalist Cinema Subtitle at bottom center — clean, restrained, never blocks faces */
+    .cinema-sub {
+      position: absolute; bottom: 5.5vh; left: 50%; transform: translateX(-50%);
+      z-index: 16; pointer-events: none;
+      max-width: 84vw; text-align: center;
+      color: #fffaf0;
+      font-size: clamp(22px, 2.3vw, 34px); font-weight: 600;
+      letter-spacing: 0.08em; line-height: 1.4;
+      text-shadow: 0 2px 10px rgba(12, 8, 4, 0.92), 0 0 22px rgba(12, 8, 4, 0.75);
+      opacity: 0;
+    }
+    body.portrait .cinema-sub { bottom: 11.5vh; font-size: 34px; }
+    body.portrait .stitch-card { min-width: 78vw; padding: 24px 36px; }
+    body.portrait .stitch-title { font-size: 56px; }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "papercraft/": "../"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="cinema-grade"></div>
+
+  <!-- Optional shallow-DOF blurred foreground edge props (hide automatically if missing) -->
+  <img id="fg-bokeh-l" class="fg-bokeh" src="../assets/sprites/prop_monstera.png" onerror="this.style.display='none'" style="left:-6vw; bottom:-8vh; height:38vh;" />
+  <img id="fg-bokeh-r" class="fg-bokeh" src="../assets/sprites/prop_flowers_hearts.png" onerror="this.style.display='none'" style="right:-4vw; bottom:-6vh; height:30vh;" />
+
+  <!-- Signature Handmade Stitched Cream Title / End Card -->
+  <div class="stitch-card-wrap" id="stitch-wrap">
+    <div class="stitch-card" id="stitch-card">
+      <svg class="stitch-svg" viewBox="0 0 600 140" preserveAspectRatio="none">
+        <rect id="stitch-rect" class="stitch-rect" x="3" y="3" width="594" height="134" rx="20" ry="20" />
+      </svg>
+      <div class="stitch-title" id="stitch-title">作品主标题</div>
+      <div class="stitch-sub" id="stitch-sub" style="display:none;">Handcraft 3D Studio</div>
+    </div>
+    <div class="stitch-pill" id="stitch-pill">羊毛毡定格</div>
+  </div>
+
+  <!-- Minimalist Cinema Bottom Subtitle -->
+  <div class="cinema-sub" id="cinema-sub"></div>
+
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const isPortrait = window.innerHeight > window.innerWidth || params.get('aspect') === '9:16';
+    document.body.classList.toggle('portrait', isPortrait);
+    document.body.classList.toggle('landscape', !isPortrait);
+
+    // Authentic cinema stop-motion cadence: 12fps on-twos inside 24fps container
+    const STOP_FPS = Number(params.get('stopfps') || 12);
+    const quantize = (sec) => Math.floor(sec * STOP_FPS) / STOP_FPS;
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const stage = document.getElementById('stage');
+    const elFgL = document.getElementById('fg-bokeh-l');
+    const elFgR = document.getElementById('fg-bokeh-r');
+    const elWrap = document.getElementById('stitch-wrap');
+    const elCard = document.getElementById('stitch-card');
+    const elRect = document.getElementById('stitch-rect');
+    const elTitle = document.getElementById('stitch-title');
+    const elSub = document.getElementById('stitch-sub');
+    const elPill = document.getElementById('stitch-pill');
+    const elCinemaSub = document.getElementById('cinema-sub');
+
+    let engine = null;
+    try {
+      const mod = await import('../stage-scene.js');
+      engine = await mod.createMiniatureStage({ container: stage });
+    } catch {
+      const mod = await import('../popup-book.js');
+      await mod.createPopUpBook({ container: stage, onPageChange() {}, onTurnState() {} });
+      engine = window.__BOOK__;
+    }
+
+    // Telephoto macro lens (narrow FOV 27-30 deg) eliminates tabletop overview distortion
+    function setTripodShot(pos, target, fov = 28) {
+      const portraitPull = isPortrait ? 1.24 : 1.0;
+      const dx = pos[0] - target[0];
+      const dy = pos[1] - target[1];
+      const dz = pos[2] - target[2];
+      if (engine.setCameraFov) engine.setCameraFov(fov);
+      engine.setCamera(
+        [target[0] + dx * portraitPull, target[1] + dy * portraitPull, target[2] + dz * portraitPull],
+        target,
+      );
+    }
+
+    /**
+     * Render handmade stitched cream card with progressive dashed border & stepped letter-by-letter reveal.
+     * Matches classic stop-motion title/ending card craft.
+     */
+    function setStitchCard({ visible, text = '', sub = '', pill = '', progress = 1, exitProgress = 0, topMode = false }) {
+      if (!visible) { elWrap.style.opacity = '0'; return; }
+      elWrap.classList.toggle('top-mode', topMode);
+      const p = clamp(progress);
+      const ex = clamp(exitProgress);
+      elWrap.style.opacity = ex > 0 ? String(clamp(1 - ex * 1.4)) : '1';
+      elCard.style.transform = ex > 0 ? `translateY(${lerp(0, -48, ex)}px)` : 'translateY(0)';
+
+      // Progressive red-terracotta stitching animation around card perimeter
+      const stitchU = clamp(p / 0.72);
+      const perim = 1480;
+      elRect.style.strokeDasharray = stitchU >= 0.99 ? '12 9' : `${(perim * stitchU).toFixed(0)} ${perim}`;
+
+      // Character-by-character stop-motion typewriter reveal
+      const chars = Array.from(text);
+      const shownCount = Math.min(chars.length, Math.floor(clamp((p - 0.12) / 0.68) * (chars.length + 0.99)));
+      elTitle.textContent = chars.slice(0, shownCount).join('') || '\u00A0';
+
+      elSub.style.display = sub && p > 0.72 ? 'block' : 'none';
+      elSub.textContent = sub;
+      elPill.style.display = pill && p > 0.76 ? 'block' : 'none';
+      elPill.textContent = pill;
+    }
+
+    function setSubtitle(text) {
+      elCinemaSub.textContent = text || '';
+      elCinemaSub.style.opacity = text ? '1' : '0';
+    }
+
+    // Example 10.0s Eye-Level Stop-Motion Cinema Montage (pure hard cuts, NO wipes/doors/curtains)
+    function seek(sec) {
+      const t = clamp(sec, 0, 10.0);
+      const tStop = quantize(t);
+      if (engine.setProgress) engine.setProgress(1.0); // Everything already placed on miniature set
+
+      elFgL.style.opacity = '0.70';
+      elFgR.style.opacity = '0.62';
+
+      if (t < 2.6) {
+        // Shot 1: Eye-level establishing tripod shot + Stitched Title Card (0.15s..2.35s)
+        const u = tStop / 2.6;
+        setTripodShot([lerp(-0.4, 0.2, u), 2.1, lerp(11.6, 11.1, u)], [0, 1.45, 0], 29);
+        engine.renderAtTime(tStop, 0);
+        setStitchCard({
+          visible: t >= 0.15 && t < 2.45,
+          text: '作品主标题',
+          pill: '羊毛毡定格',
+          progress: (tStop - 0.15) / 1.15,
+          exitProgress: t > 2.05 ? (tStop - 2.05) / 0.38 : 0,
+          topMode: true,
+        });
+        setSubtitle('');
+      } else if (t < 5.6) {
+        // Shot 2: Crisp Hard Cut -> Eye-level close-up on Hero Subject
+        const u = (tStop - 2.6) / 3.0;
+        setTripodShot([0.2, 1.75, lerp(7.8, 7.4, u)], [0, 1.45, 0.8], 27);
+        engine.renderAtTime(tStop, 0);
+        setStitchCard({ visible: false });
+        setSubtitle('简洁克制的电影底部字幕，平视微距静静讲故事');
+      } else if (t < 8.2) {
+        // Shot 3: Crisp Hard Cut -> Counter-shot Close-up
+        const u = (tStop - 5.6) / 2.6;
+        setTripodShot([lerp(3.2, 3.0, u), 1.85, lerp(6.8, 6.5, u)], [2.0, 1.5, -1.0], 27);
+        engine.renderAtTime(tStop, 1);
+        setStitchCard({ visible: false });
+        setSubtitle('固定三脚架微距硬切，12fps 拍二手工呼吸感');
+      } else {
+        // Shot 4: Crisp Hard Cut -> Warm wide establishing shot + Stitched End Card "完"
+        const u = (tStop - 8.2) / 1.8;
+        setTripodShot([0, 2.35, lerp(12.2, 12.6, u)], [0, 1.5, -0.5], 30);
+        engine.renderAtTime(tStop, -1);
+        setSubtitle('');
+        setStitchCard({
+          visible: t >= 8.55,
+          text: '完',
+          sub: 'Handcraft 3D Studio · 羊毛毡定格',
+          progress: (tStop - 8.55) / 0.70,
+          topMode: false,
+        });
+      }
+    }
+
+    seek(0);
+    const api = {
+      seek,
+      duration: 10.0,
+      stopMotionFps: STOP_FPS,
+      getSfxCues: () => (typeof engine.getSfxCues === 'function' ? engine.getSfxCues() : []),
+    };
+    window.__VIDEO__ = api;
+    window.__PROMO__ = api;
+  </script>
+</body>
+</html>

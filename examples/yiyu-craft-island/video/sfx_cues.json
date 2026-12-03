@@ -1,0 +1,10 @@
+[
+  { "time": 0.15, "type": "seal_drum", "gain": 0.72 },
+  { "time": 2.30, "type": "pop", "gain": 0.75 },
+  { "time": 4.45, "type": "felt_brush", "dur": 0.52, "gain": 0.80 },
+  { "time": 4.65, "type": "pop", "gain": 0.70 },
+  { "time": 8.95, "type": "felt_brush", "dur": 0.55, "gain": 0.85 },
+  { "time": 9.15, "type": "sparkle_chime", "gain": 0.78 },
+  { "time": 13.45, "type": "clay_pop", "pitch": 1.05, "gain": 0.80 },
+  { "time": 15.40, "type": "sparkle_chime", "gain": 0.90 }
+]

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>一鱼海岛工坊 · 3D 四工艺电影级宣传片舞台</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #efe3cb;
+      font-family: "Songti SC", "STSong", "PingFang SC", "Noto Serif SC", serif;
+      position: relative;
+    }
+    #stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .paper-grade {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, rgba(255,245,222,0) 54%, rgba(24,24,27,0.28) 100%);
+    }
+    .watermark-frame {
+      position: absolute; inset: min(2vw, 22px); z-index: 5; pointer-events: none;
+      border: 2px solid rgba(252, 244, 228, 0.46);
+      border-radius: 8px;
+    }
+
+    /* Act Badge Pill (Top-Left) */
+    .act-pill {
+      position: absolute; top: 44px; left: 48px; z-index: 14;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 22px; border-radius: 999px;
+      background: rgba(252, 251, 247, 0.94); border: 1.5px solid rgba(24, 24, 27, 0.22);
+      color: #18181b; font-size: 22px; font-weight: 800; letter-spacing: 0.08em;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
+      opacity: 0;
+    }
+    .act-dot { width: 10px; height: 10px; border-radius: 50%; background: #d97706; }
+
+    /* Act Title / Subtitle Lower Card (stays strictly above 18% bottom safe zone in 9:16!) */
+    .caption-wrap {
+      position: absolute; left: 0; right: 0; bottom: 48px; z-index: 16;
+      display: flex; justify-content: center; padding: 0 42px; pointer-events: none;
+      opacity: 0;
+    }
+    .caption-box {
+      padding: 16px 32px; border-radius: 999px;
+      background: rgba(24, 24, 27, 0.90); border: 1.5px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7; font-size: 26px; font-weight: 700; letter-spacing: 0.06em;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+
+    /* Opening / Closing Title Plaque */
+    .hero-overlay {
+      position: absolute; inset: 0; z-index: 18; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 48px; text-align: center; opacity: 0;
+    }
+    .hero-plaque {
+      padding: 26px 48px; border-radius: 20px;
+      background: rgba(252, 251, 247, 0.94); border: 2px solid rgba(24, 24, 27, 0.24);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32);
+    }
+    .hero-kicker {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: #fef3c7; color: #92400e; font-size: 18px; font-weight: 800; margin-bottom: 14px;
+    }
+    .hero-h1 { font-size: 72px; font-weight: 900; color: #18181b; letter-spacing: 0.06em; line-height: 1.12; }
+    .hero-sub { font-size: 26px; color: #52525b; margin-top: 12px; font-weight: 600; }
+    .hero-url {
+      margin-top: 22px; display: inline-block; padding: 10px 26px; border-radius: 999px;
+      background: #18181b; color: #fcfbf7; font-family: ui-monospace, Menlo, monospace; font-size: 22px; font-weight: 700;
+    }
+
+    /* Portrait 9:16 tuning: keep everything cleanly above bottom 18% (346px) */
+    body.portrait .act-pill { top: 88px; left: 40px; font-size: 22px; }
+    body.portrait .caption-wrap { bottom: 375px; }
+    body.portrait .caption-box { font-size: 25px; padding: 14px 26px; }
+    body.portrait .hero-overlay { padding-bottom: 340px; }
+    body.portrait .hero-h1 { font-size: 58px; }
+    body.portrait .hero-sub { font-size: 23px; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/build/three.module.js",
+      "three/addons/": "../vendor/three/examples/jsm/",
+      "papercraft/": "../"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="paper-grade"></div>
+  <div class="watermark-frame"></div>
+
+  <div id="actPill" class="act-pill"><span class="act-dot"></span><span id="actLabel">榫卯木艺 · WOODBLOCK</span></div>
+  <div id="captionWrap" class="caption-wrap"><div id="captionBox" class="caption-box"></div></div>
+
+  <div id="heroOverlay" class="hero-overlay">
+    <div class="hero-plaque">
+      <div id="heroKicker" class="hero-kicker">YIYU CRAFT 3D</div>
+      <h1 id="heroTitle" class="hero-h1">一鱼海岛工坊</h1>
+      <p id="heroSub" class="hero-sub">四大手工材质工艺 × 全套微缩资产一键出片</p>
+      <div id="heroUrl" class="hero-url" style="display:none;">yiyuworks.com</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createMiniatureStage } from '../stage-scene.js';
+    import { getThemeById } from '../themes.js';
+
+    const qs = new URLSearchParams(window.location.search);
+    const aspect = qs.get('aspect') || '16:9';
+    document.body.classList.toggle('portrait', aspect === '9:16');
+
+    const stageEl = document.getElementById('stage');
+    const engine = await createMiniatureStage({ container: stageEl, craftOverride: 'woodblock' });
+
+    const actPill = document.getElementById('actPill');
+    const actLabel = document.getElementById('actLabel');
+    const captionWrap = document.getElementById('captionWrap');
+    const captionBox = document.getElementById('captionBox');
+    const heroOverlay = document.getElementById('heroOverlay');
+    const heroKicker = document.getElementById('heroKicker');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroSub = document.getElementById('heroSub');
+    const heroUrl = document.getElementById('heroUrl');
+    const gradeEl = document.querySelector('.paper-grade');
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    const ACTS = [
+      {
+        start: 0.0, end: 4.5, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: 'CRAFT 01 · 榫卯木艺微缩模型',
+        cap: '激光焦褐倒角 + 椴木纹理 + 巡游一鱼帆船',
+        cam0: [1.5, 13.5, 21.0], tgt0: [0.2, 1.3, 0.0],
+        cam1: [-3.8, 6.2, 9.2], tgt1: [-1.1, 1.8, -0.6],
+      },
+      {
+        start: 4.5, end: 9.0, craft: 'cardstock', theme: 'xuan-classic',
+        pill: 'CRAFT 02 · 水彩卡纸手剪立体书',
+        cap: '宣纸水彩晕染 + 暖白手剪边框，还原经典绘本温度',
+        cam0: [-5.2, 6.6, 10.6], tgt0: [-0.4, 1.5, -0.4],
+        cam1: [4.2, 8.2, 13.5], tgt1: [0.6, 1.5, -0.2],
+      },
+      {
+        start: 9.0, end: 13.5, craft: 'papercut', theme: 'obsidian-museum',
+        pill: 'CRAFT 03 · 暗夜镂空光影灯箱',
+        cap: '黑曜石美术馆展柜 × 灯塔与木屋内部暖色透光',
+        cam0: [9.8, 6.4, 9.6], tgt0: [2.2, 1.9, -0.6],
+        cam1: [3.2, 7.6, 14.2], tgt1: [0.8, 1.7, -0.4],
+      },
+      {
+        start: 13.5, end: 18.0, craft: 'clay', theme: 'nordic-forest',
+        pill: 'CRAFT 04 · 软陶黏土 + 羊毛毡 + 定格氛围',
+        cap: '同套代码场景，3D 网页 + 16:9 / 9:16 视频 + 3:4 套图一次全出',
+        cam0: [-3.2, 12.0, 17.5], tgt0: [0.2, 1.3, 0.0],
+        cam1: [0.6, 13.6, 19.8], tgt1: [0.2, 1.4, 0.0],
+      },
+    ];
+
+    let curCraft = '';
+    async function seek(sec) {
+      const act = ACTS.find((a) => sec >= a.start && sec < a.end) || ACTS[ACTS.length - 1];
+      if (act.craft !== curCraft) {
+        await engine.setCraftStyle(act.craft);
+        curCraft = act.craft;
+      }
+      const th = getThemeById(act.theme);
+      if (th) {
+        stageEl.style.filter = th.stageFilter || 'none';
+        if (gradeEl && th.vignette) gradeEl.style.background = th.vignette;
+        if (th.lighting) engine.applyThemeOverride(th.lighting);
+      }
+
+      const u = easeInOut((sec - act.start) / (act.end - act.start));
+      const pos = act.cam0.map((v, i) => lerp(v, act.cam1[i], u));
+      const tgt = act.tgt0.map((v, i) => lerp(v, act.tgt1[i], u));
+      engine.setCamera(pos, tgt);
+      engine.renderAtTime(sec);
+
+      // Opening Hero (0.0 - 2.1s) & Closing End-Card (15.4 - 18.0s)
+      if (sec < 2.2) {
+        const op = sec < 1.7 ? clamp01(sec / 0.35) : clamp01((2.2 - sec) / 0.5);
+        heroOverlay.style.opacity = op.toFixed(3);
+        heroKicker.textContent = 'YIYU CRAFT 3D STUDIO';
+        heroTitle.textContent = '一鱼海岛工坊';
+        heroSub.textContent = '4 种手工工艺 × 9 套展馆色板 · 纯代码实时生成';
+        heroUrl.style.display = 'none';
+      } else if (sec >= 15.4) {
+        const op = clamp01((sec - 15.4) / 0.45);
+        heroOverlay.style.opacity = op.toFixed(3);
+        heroKicker.textContent = '3D 网页 + 宣传短片 + 小红书套图';
+        heroTitle.textContent = 'Build better products.';
+        heroSub.textContent = '一鱼 YIYU Craft 3D Studio';
+        heroUrl.style.display = 'inline-block';
+      } else {
+        heroOverlay.style.opacity = '0';
+      }
+
+      // Act pill & bottom caption
+      const showUi = sec >= 0.4 && sec < 15.3;
+      actPill.style.opacity = showUi ? '1' : '0';
+      actLabel.textContent = act.pill;
+      captionWrap.style.opacity = showUi ? '1' : '0';
+      captionBox.textContent = act.cap;
+    }
+
+    await seek(0);
+    window.__VIDEO__ = { seek, duration: 18.0 };
+    window.__PROMO__ = window.__VIDEO__;
+  </script>
+</body>
+</html>

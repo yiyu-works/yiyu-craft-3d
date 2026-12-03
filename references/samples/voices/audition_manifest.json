@@ -1,0 +1,33 @@
+{
+  "text": "翻开这本立体微缩画卷，光影缓缓亮起，让我们一起走进纸雕与手艺的世界吧。",
+  "samples": [
+    {
+      "voice": "zh-CN-YunjianNeural",
+      "desc": "温暖稳重故事叔叔（默认推荐，历史成语/传统故事）",
+      "rate": "-4%",
+      "file": "./edge-yunjian-uncle.mp3",
+      "durationSec": 7.78
+    },
+    {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "desc": "亲切温柔绘本姐姐（亲子共读/睡前童话）",
+      "rate": "-5%",
+      "file": "./edge-xiaoxiao-sister.mp3",
+      "durationSec": 7.78
+    },
+    {
+      "voice": "zh-CN-XiaoyiNeural",
+      "desc": "轻快活泼童趣女声（低幼动物/趣味科普）",
+      "rate": "-2%",
+      "file": "./edge-xiaoyi-lively.mp3",
+      "durationSec": 7.92
+    },
+    {
+      "voice": "zh-CN-YunxiNeural",
+      "desc": "清朗阳光叙事男声（少年成长/冒险故事）",
+      "rate": "-3%",
+      "file": "./edge-yunxi-youth.mp3",
+      "durationSec": 7.58
+    }
+  ]
+}

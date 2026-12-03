@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 手工微缩展台 · Handcraft 3D Studio</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg-card: rgba(251, 245, 232, 0.90);
+      --border: rgba(124, 78, 42, 0.34);
+      --ink: #2b1a10;
+      --ink-muted: #6e5038;
+      --accent: #b63b2a;
+      --btn-bg: rgba(255, 252, 244, 0.88);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #efe3cb; color: var(--ink);
+      font-family: "Songti SC", "STSong", "PingFang SC", "Noto Serif SC", serif;
+    }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    .top-bar {
+      position: fixed; top: 18px; left: 22px; right: 22px; z-index: 20;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      pointer-events: none;
+    }
+    .title-card {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 18px; border-radius: 14px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(24, 14, 6, 0.14);
+    }
+    .badge {
+      padding: 4px 9px; border-radius: 6px; background: var(--accent);
+      color: #fdf4e4; font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    }
+    .title-wrap h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.08em; }
+    .title-wrap p { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+    .right-controls {
+      pointer-events: auto;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .craft-pills {
+      display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+      border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); box-shadow: 0 8px 22px rgba(24, 14, 6, 0.12);
+    }
+    .craft-btn {
+      padding: 5px 11px; border-radius: 999px; border: none;
+      background: transparent; color: var(--ink-muted); font-family: inherit;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.18s ease;
+    }
+    .craft-btn:hover { background: var(--btn-bg); color: var(--ink); }
+    .craft-btn.active { background: var(--accent); color: #fdf4e4; }
+    .theme-pills {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); box-shadow: 0 8px 22px rgba(24, 14, 6, 0.12);
+    }
+    .theme-dot {
+      width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.75); transition: transform 0.18s ease;
+    }
+    .theme-dot:hover { transform: scale(1.16); }
+    .theme-dot.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .view-bar {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); box-shadow: 0 12px 30px rgba(20, 10, 4, 0.18);
+    }
+    .view-btn {
+      padding: 7px 16px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: var(--ink); font-family: inherit;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.08em; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .view-btn:hover { background: var(--btn-bg); }
+    .view-btn.active { background: var(--accent); color: #fdf4e4; }
+
+    .hotspot-card {
+      position: fixed; right: 24px; bottom: 88px; z-index: 25;
+      width: min(340px, calc(100vw - 36px));
+      padding: 18px 20px; border-radius: 16px;
+      background: var(--bg-card); border: 1.5px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 44px rgba(18, 10, 4, 0.24);
+      opacity: 0; pointer-events: none; transform: translateY(12px);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .hotspot-card.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .hotspot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .hotspot-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--accent); color: #fff6e6; font-weight: 700; }
+    .hotspot-close { border: none; background: transparent; color: var(--ink-muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
+    .hotspot-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+    .hotspot-card p { font-size: 13.5px; line-height: 1.7; color: var(--ink-muted); }
+
+    @media (max-width: 720px) {
+      .top-bar { flex-direction: column; align-items: stretch; top: 12px; left: 12px; right: 12px; }
+      .right-controls { align-items: flex-start; }
+      .theme-pills { align-self: flex-start; flex-wrap: wrap; }
+      .view-bar { max-width: calc(100vw - 24px); overflow-x: auto; padding: 6px 8px; gap: 4px; }
+      .view-btn { white-space: nowrap; font-size: 12px; padding: 6px 10px; }
+      .hotspot-card { left: 14px; right: 14px; bottom: 82px; width: auto; }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "papercraft/": "./"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div class="top-bar">
+    <div class="title-card">
+      <span class="badge" id="scene-badge">手作微缩</span>
+      <div class="title-wrap">
+        <h1 id="scene-title">3D 手工微缩展台</h1>
+        <p id="scene-sub">自由拖动旋转缩放 · 点击角色或建筑查看细节</p>
+      </div>
+    </div>
+    <div class="right-controls">
+      <div class="craft-pills" id="craft-pills" title="切换手工材质工艺"></div>
+      <div class="theme-pills" id="theme-pills" title="切换氛围色板"></div>
+    </div>
+  </div>
+
+  <div class="view-bar" id="view-bar"></div>
+
+  <aside class="hotspot-card" id="hotspot-card">
+    <div class="hotspot-head">
+      <span class="hotspot-tag" id="hs-badge">场景亮点</span>
+      <button class="hotspot-close" id="hs-close" aria-label="关闭">×</button>
+    </div>
+    <h3 id="hs-title"></h3>
+    <p id="hs-body"></p>
+  </aside>
+
+  <script type="module">
+    import { SCENE_META, CAMERA_VIEWS } from './scene-data.js';
+    import { createMiniatureStage } from './stage-scene.js';
+    import { THEMES, applyThemeToDOM } from './themes.js';
+
+    document.getElementById('scene-badge').textContent = SCENE_META.badge || '手作微缩';
+    document.getElementById('scene-title').textContent = SCENE_META.title || '3D 手工微缩展台';
+    document.getElementById('scene-sub').textContent = SCENE_META.subtitle || '';
+    document.title = SCENE_META.title || document.title;
+
+    const hsCard = document.getElementById('hotspot-card');
+    const hsBadge = document.getElementById('hs-badge');
+    const hsTitle = document.getElementById('hs-title');
+    const hsBody = document.getElementById('hs-body');
+    document.getElementById('hs-close').addEventListener('click', () => hsCard.classList.remove('open'));
+
+    const viewBar = document.getElementById('view-bar');
+    const stageEl = document.getElementById('stage');
+    const stageApi = await createMiniatureStage({
+      container: stageEl,
+      onHotspotSelect(hs) {
+        hsBadge.textContent = hs.badge || '细节解读';
+        hsTitle.textContent = hs.title || '';
+        hsBody.textContent = hs.body || '';
+        hsCard.classList.add('open');
+      },
+      onViewChange(id) {
+        viewBar.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
+      },
+    });
+
+    // Camera view bookmarks
+    CAMERA_VIEWS.forEach((v, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'view-btn' + (idx === 0 ? ' active' : '');
+      btn.dataset.id = v.id;
+      btn.textContent = v.label;
+      btn.addEventListener('click', () => stageApi.flyToView(v.id));
+      viewBar.appendChild(btn);
+    });
+
+    // 4-Craft style switcher
+    const CRAFT_OPTIONS = [
+      { id: 'cardstock', label: '水彩卡纸' },
+      { id: 'papercut', label: '镂空纸雕' },
+      { id: 'clay', label: '黏土毛毡' },
+      { id: 'woodblock', label: '榫卯木艺' },
+    ];
+    const craftPills = document.getElementById('craft-pills');
+    CRAFT_OPTIONS.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.className = 'craft-btn' + (c.id === stageApi.craftStyle ? ' active' : '');
+      btn.dataset.id = c.id;
+      btn.textContent = c.label;
+      btn.addEventListener('click', async () => {
+        await stageApi.setCraftStyle(c.id);
+        craftPills.querySelectorAll('.craft-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === c.id));
+      });
+      craftPills.appendChild(btn);
+    });
+
+    // 9 Atmosphere theme dots + optional query override (?theme=)
+    const qs = new URLSearchParams(window.location.search);
+    const activeTheme = qs.get('theme') || SCENE_META.defaultTheme || '';
+    if (activeTheme) {
+      applyThemeToDOM(activeTheme, stageEl);
+      stageApi.applyThemeById(activeTheme);
+    }
+
+    const pills = document.getElementById('theme-pills');
+    THEMES.forEach((th) => {
+      const dot = document.createElement('button');
+      dot.className = 'theme-dot' + (th.id === activeTheme ? ' active' : '');
+      dot.title = th.name;
+      dot.style.background = th.swatches?.[0] || th.lighting?.bg || '#efe3cb';
+      dot.addEventListener('click', () => {
+        applyThemeToDOM(th.id, stageEl);
+        stageApi.applyThemeById(th.id);
+        pills.querySelectorAll('.theme-dot').forEach((d) => d.classList.remove('active'));
+        dot.classList.add('active');
+      });
+      pills.appendChild(dot);
+    });
+  </script>
+</body>
+</html>
