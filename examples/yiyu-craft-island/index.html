@@ -116,9 +116,15 @@
       .top-bar { flex-direction: column; align-items: stretch; top: 12px; left: 12px; right: 12px; }
       .right-controls { align-items: flex-start; }
       .theme-pills { align-self: flex-start; flex-wrap: wrap; }
-      .view-bar { max-width: calc(100vw - 24px); overflow-x: auto; padding: 6px 8px; gap: 4px; }
-      .view-btn { white-space: nowrap; font-size: 12px; padding: 6px 10px; }
-      .hotspot-card { left: 14px; right: 14px; bottom: 82px; width: auto; }
+      .view-bar {
+        width: calc(100vw - 24px); max-width: 420px;
+        flex-wrap: wrap; justify-content: center; overflow-x: visible;
+        border-radius: 18px; padding: 7px 10px; gap: 5px 6px; bottom: 14px;
+      }
+      .view-btn { white-space: nowrap; font-size: 12px; padding: 5px 10px; }
+      .view-sep { display: none; }
+      .ctrl-btn { font-size: 11.5px; padding: 5px 10px; }
+      .hotspot-card { left: 14px; right: 14px; bottom: 110px; width: auto; }
     }
   </style>
   <script type="importmap">

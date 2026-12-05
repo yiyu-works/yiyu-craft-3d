@@ -466,6 +466,20 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
   mainWall.position.set(0, 1.26, -0.12);
   studio.add(mainWall);
 
+  // Seal front & back gable triangles cleanly between mainWall and pitched roof
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-1.70, 2.20);
+  gableShape.lineTo(1.70, 2.20);
+  gableShape.lineTo(0, 3.08);
+  gableShape.closePath();
+  const gableGeom = new THREE.ExtrudeGeometry(gableShape, { depth: 2.73, bevelEnabled: false });
+  gableGeom.translate(0, 0, -0.12 - 2.73 / 2);
+  const gableWall = new THREE.Mesh(gableGeom, makeMat(pal.wall));
+  gableWall.castShadow = true;
+  gableWall.receiveShadow = true;
+  if (craftStyle === 'woodblock') addCraftEdges(gableWall);
+  studio.add(gableWall);
+
   // Timber ridge beam + pitched gable roof panels + exposed eave rafters
   const roofL = boxMesh(2.48, 0.16, 3.38, pal.roof);
   roofL.position.set(-1.02, 2.58, -0.12);
@@ -963,7 +977,11 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
     const a = (i / 14) * Math.PI * 2;
     const rad = 2.6 + (i % 4) * 1.15;
     const bx = Math.cos(a) * rad + (i % 2 === 0 ? -0.4 : 1.2);
-    const bz = Math.sin(a) * (rad * 0.72) - 0.5;
+    let bz = Math.sin(a) * (rad * 0.72) - 0.5;
+    // Keep firefly motes clear of the front studio plaque corridor
+    if (bx > -3.1 && bx < 0.3 && bz > -0.3 && bz < 2.2) {
+      bz = -2.4 - (i % 3) * 0.65;
+    }
     const by = 1.65 + (i % 5) * 0.42;
     const mote = new THREE.Mesh(moteGeo, moteMat);
     mote.position.set(bx, by, bz);
