@@ -67,6 +67,13 @@ def scaffold_project(
     video_dir.mkdir(exist_ok=True)
     shutil.copy2(TPL_DIR / "video" / "stage-video.example.html", video_dir / "stage-video.html")
 
+    # 3b. Ensure empty sprite manifest exists so newly scaffolded pure-code scenes pass zero-404 QA
+    sprites_dir = target_dir / "assets" / "sprites"
+    sprites_dir.mkdir(parents=True, exist_ok=True)
+    manifest_file = sprites_dir / "manifest.json"
+    if not manifest_file.exists():
+        manifest_file.write_text("{}\n", encoding="utf-8")
+
     # 4. Write project.json metadata for studio_build.py
     meta = {
         "title": title,

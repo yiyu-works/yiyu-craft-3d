@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const _texCache = new Map();
 const _manifestUrl = new URL('./assets/sprites/manifest.json', import.meta.url).href;
-const _manifestPromise = fetch(_manifestUrl).then((r) => r.json());
+const _manifestPromise = fetch(_manifestUrl).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 
 export async function preloadAllSprites() {
   const manifest = await _manifestPromise;

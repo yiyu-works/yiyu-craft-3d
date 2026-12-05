@@ -93,8 +93,7 @@ git clone https://github.com/yiyu-works/yiyu-craft-3d.git ~/.agents/skills/yiyu-
 ### 1. 一键初始化离线工程
 
 ```bash
-uv run python scripts/scaffold.py \
-  --out ./examples/my-diorama \
+uv run python scripts/scaffold.py ./examples/my-diorama \
   --title "我的 3D 微缩展台" \
   --craft woodblock \
   --theme yiyu-paper
@@ -103,12 +102,12 @@ uv run python scripts/scaffold.py \
 ### 2. 全自动验收并导出全部物料（海报 + BGM + 16:9 / 9:16 视频 + GIF）
 
 ```bash
-uv run --with playwright --with pillow --with numpy python scripts/studio_build.py \
-  --project-dir ./examples/yiyu-craft-island \
+uv run --with playwright --with pillow --with numpy python scripts/studio_build.py ./examples/yiyu-craft-island \
+  --exports qa,posters,video16x9,video9x16,gif \
   --craft woodblock \
   --duration 18 \
-  --voice-audio ./examples/yiyu-craft-island/voiceover-island.wav \
-  --gif-out ./examples/yiyu-craft-island/outputs/yiyu-island-preview.gif
+  --voiceover ./examples/yiyu-craft-island/voiceover-island.wav \
+  --out-prefix yiyu-island
 ```
 
 > 也可单独运行 `scripts/qa_studio.py`（双端 WebGL QA）、`scripts/synth_bgm.py`（工艺配乐合成）、`scripts/render_posters.py`（海报/套图）与 `scripts/render_video.py`（视频渲染）。

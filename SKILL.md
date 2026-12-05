@@ -64,8 +64,7 @@ description: "一鱼 3D 手工微缩视觉创作工坊（基于 handcraft-3d-stu
 使用 `scripts/scaffold.py` 一键搭好带离线 Three.js r187、`project.json`、`stage-scene`、`poster`、`video` 模板的工程目录：
 
 ```bash
-uv run python scripts/scaffold.py \
-  --out ./examples/<project> \
+uv run python scripts/scaffold.py ./examples/<project> \
   --title "<项目标题>" \
   --craft <cardstock|papercut|clay|woodblock> \
   --theme yiyu-paper
@@ -85,12 +84,12 @@ uv run python scripts/scaffold.py \
 使用 `scripts/studio_build.py` 自动完成「静态服务 + 双端 WebGL QA + 批量海报 + 离线 BGM + 16:9 / 9:16 MP4 + 预览 GIF」：
 
 ```bash
-uv run --with playwright --with pillow --with numpy python scripts/studio_build.py \
-  --project-dir ./examples/<project> \
+uv run --with playwright --with pillow --with numpy python scripts/studio_build.py ./examples/<project> \
+  --exports qa,posters,video16x9,video9x16,gif \
   --craft <woodblock|cardstock|papercut|clay> \
   --duration 18 \
-  --voice-audio ./examples/<project>/assets/audio/voiceover.wav \
-  --gif-out ./examples/<project>/outputs/<project>-preview.gif
+  --voiceover ./examples/<project>/assets/audio/voiceover.wav \
+  --out-prefix <project>
 ```
 
 > 也可单独执行 `scripts/qa_studio.py`、`scripts/render_posters.py`、`scripts/synth_bgm.py`、`scripts/render_video.py` 分步调试。
