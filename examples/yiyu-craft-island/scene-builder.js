@@ -4,23 +4,110 @@ import * as THREE from 'three';
 import { getWoodGrainCanvas, getPaperGrainCanvas, getClaySpeckleCanvas } from './craft-artist.js';
 import { makeSpriteCard } from './sprite-card.js';
 
-function makeLabelTexture(text, bg, fg, borderCol) {
+function makeLabelTexture(title, subtitle, { isNight = false, borderCol = '#d2a65c' } = {}) {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 160;
+  c.width = 1024;
+  c.height = 300;
   const g = c.getContext('2d');
-  g.fillStyle = bg;
+
+  // Rich dark lacquer / espresso wood plaque background
+  const bgGrad = g.createLinearGradient(0, 0, 0, c.height);
+  if (isNight) {
+    bgGrad.addColorStop(0, '#192036');
+    bgGrad.addColorStop(1, '#101526');
+  } else {
+    bgGrad.addColorStop(0, '#201712');
+    bgGrad.addColorStop(1, '#140f0c');
+  }
+  g.fillStyle = bgGrad;
   g.fillRect(0, 0, c.width, c.height);
+
+  // Subtle horizontal woodgrain lines
+  g.strokeStyle = 'rgba(255, 224, 178, 0.038)';
+  g.lineWidth = 2;
+  for (let y = 18; y < c.height; y += 14) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(c.width * 0.35, y + ((y % 28 === 0) ? 2 : -2), c.width * 0.7, y - 1, c.width, y);
+    g.stroke();
+  }
+
+  // Outer brass hairline frame + inner inset delicate frame + corner rivets
   g.strokeStyle = borderCol;
-  g.lineWidth = 10;
-  g.strokeRect(8, 8, c.width - 16, c.height - 16);
-  g.fillStyle = fg;
-  g.font = '900 74px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  g.lineWidth = 4;
+  g.strokeRect(14, 14, c.width - 28, c.height - 28);
+
+  g.strokeStyle = 'rgba(246, 224, 179, 0.42)';
+  g.lineWidth = 2;
+  g.strokeRect(26, 26, c.width - 52, c.height - 52);
+
+  g.fillStyle = borderCol;
+  for (const [cx, cy] of [
+    [42, 42],
+    [c.width - 42, 42],
+    [42, c.height - 42],
+    [c.width - 42, c.height - 42],
+  ]) {
+    g.beginPath();
+    g.arc(cx, cy, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Primary Serif Chinese Title with generous tracking & max-width guard (>= 120px side margins)
+  const maxSafeW = c.width - 240;
+  let fontSize = 84;
+  let charGap = 24;
+  const chars = Array.from(title);
+  const measureTracked = (size, gap) => {
+    g.font = `700 ${size}px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`;
+    const widths = chars.map((ch) => g.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * gap;
+    return { widths, total };
+  };
+  let measured = measureTracked(fontSize, charGap);
+  if (measured.total > maxSafeW) {
+    const ratio = maxSafeW / measured.total;
+    fontSize = Math.floor(fontSize * ratio);
+    charGap = Math.max(8, Math.floor(charGap * ratio));
+    measured = measureTracked(fontSize, charGap);
+  }
+
+  g.font = `700 ${fontSize}px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  let curX = (c.width - measured.total) / 2;
+  const titleY = 114;
+  chars.forEach((ch, idx) => {
+    g.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    g.fillText(ch, curX + 2, titleY + 3);
+    g.fillStyle = '#f6e0b3';
+    g.fillText(ch, curX, titleY);
+    curX += measured.widths[idx] + charGap;
+  });
+
+  // Hairline divider rule
+  g.strokeStyle = 'rgba(210, 166, 92, 0.45)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(252, 178);
+  g.lineTo(c.width - 252, 178);
+  g.stroke();
+
+  // Secondary tracked subtitle with auto scale-down guard
+  let subSize = 24;
+  g.font = `600 ${subSize}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+  while (g.measureText(subtitle).width > maxSafeW && subSize > 14) {
+    subSize -= 1;
+    g.font = `600 ${subSize}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+  }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, c.width / 2, c.height / 2 + 2);
+  g.fillStyle = '#d2a65c';
+  g.fillText(subtitle, c.width / 2, 218);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -414,18 +501,23 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
   doorKnob.position.set(0.50, 0.90, 1.35);
   studio.add(doorKnob);
 
-  // Clean fascia signboard (canvas typography — zero garbled AI Chinese characters!)
-  const plaqueTex = makeLabelTexture(
-    'YIYU · 一鱼工坊',
-    craftStyle === 'papercut' ? '#1e2236' : '#18181b',
-    '#fde68a',
-    pal.roofAccent,
-  );
+  // Clean fascia signboard (1024x300 crisp serif lacquer plaque + 6-face solid walnut edges)
+  const plaqueTex = makeLabelTexture('一鱼工坊', 'Y I Y U  ·  C R A F T  S T U D I O', {
+    isNight: craftStyle === 'papercut',
+    borderCol: pal.roofAccent || '#d2a65c',
+  });
+  const signFrontMat = new THREE.MeshStandardMaterial({
+    map: plaqueTex,
+    roughness: 0.48,
+    metalness: 0.12,
+  });
+  const signSideMat = makeMat(pal.roof, { roughness: 0.72 });
   const signMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.94, 0.56, 0.12),
-    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.55 }),
+    new THREE.BoxGeometry(2.12, 0.62, 0.11),
+    [signSideMat, signSideMat, signSideMat, signSideMat, signFrontMat, signSideMat],
   );
-  signMesh.position.set(0, 2.18, 1.34);
+  signMesh.castShadow = true;
+  signMesh.position.set(0, 2.20, 1.34);
   studio.add(signMesh);
 
   // Chimney + floating puffs
