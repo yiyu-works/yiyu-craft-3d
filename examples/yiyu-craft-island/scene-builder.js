@@ -111,6 +111,28 @@ function makeLabelTexture(title, subtitle, { isNight = false, borderCol = '#d2a6
   return tex;
 }
 
+function makeSoftRippleTexture(colorHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const cx = 128;
+  const grad = g.createRadialGradient(cx, cx, 0, cx, cx, 126);
+  const col = new THREE.Color(colorHex);
+  const rgb = `${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}`;
+  grad.addColorStop(0.0, `rgba(${rgb}, 0)`);
+  grad.addColorStop(0.58, `rgba(${rgb}, 0)`);
+  grad.addColorStop(0.74, `rgba(${rgb}, 0.25)`);
+  grad.addColorStop(0.84, `rgba(${rgb}, 0.85)`);
+  grad.addColorStop(0.92, `rgba(${rgb}, 0.28)`);
+  grad.addColorStop(1.0, `rgba(${rgb}, 0)`);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const PALETTES = {
   cardstock: {
     water: '#6ea8c9',
@@ -348,7 +370,7 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
   ocean.position.set(0, 0.12, 0);
   root.add(ocean);
 
-  const rippleRing = cylMesh(8.2, 8.4, 0.08, 36, pal.water, {
+  const rippleRing = cylMesh(8.2, 8.4, 0.04, 48, pal.water, {
     roughness: 0.34,
     emissive: craftStyle === 'papercut' ? '#1e3a5f' : '#000000',
     emissiveIntensity: craftStyle === 'papercut' ? 0.5 : 0,
@@ -360,25 +382,29 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
   const foamMatInner = new THREE.MeshBasicMaterial({
     color: pal.foam,
     transparent: true,
-    opacity: craftStyle === 'papercut' ? 0.28 : 0.46,
+    opacity: craftStyle === 'papercut' ? 0.26 : 0.42,
     side: THREE.DoubleSide,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
   });
-  const foamInner = new THREE.Mesh(new THREE.RingGeometry(6.35, 6.62, 48), foamMatInner);
+  const foamInner = new THREE.Mesh(new THREE.RingGeometry(6.35, 6.58, 64), foamMatInner);
   foamInner.rotation.x = -Math.PI / 2;
-  foamInner.position.set(-0.2, 0.26, -0.1);
+  foamInner.position.set(-0.2, 0.268, -0.1);
   root.add(foamInner);
 
   const foamMatOuter = new THREE.MeshBasicMaterial({
     color: pal.foam,
     transparent: true,
-    opacity: craftStyle === 'papercut' ? 0.18 : 0.28,
+    opacity: craftStyle === 'papercut' ? 0.16 : 0.25,
     side: THREE.DoubleSide,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
   });
-  const foamOuter = new THREE.Mesh(new THREE.RingGeometry(7.25, 7.45, 48), foamMatOuter);
+  const foamOuter = new THREE.Mesh(new THREE.RingGeometry(7.25, 7.43, 64), foamMatOuter);
   foamOuter.rotation.x = -Math.PI / 2;
-  foamOuter.position.set(-0.2, 0.255, -0.1);
+  foamOuter.position.set(-0.2, 0.265, -0.1);
   root.add(foamOuter);
 
   const sandTerrace = cylMesh(5.8, 6.2, 0.42, craftStyle === 'woodblock' ? 12 : 28, pal.shore, { roughness: 0.9 });
@@ -709,21 +735,31 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
   flagTip.position.set(-0.12, 2.26, 0);
   boat.add(flagTip);
 
-  const boatWake = new THREE.Mesh(
-    new THREE.RingGeometry(0.95, 1.12, 24),
-    new THREE.MeshBasicMaterial({
-      color: pal.foam,
+  root.add(boat);
+
+  // Dual staggered feathered boat wakes mounted flat on world water plane (zero clipping on roll/bob)
+  const wakeTex = makeSoftRippleTexture(pal.foam);
+  const wakeGeo = new THREE.PlaneGeometry(3.2, 2.2);
+  const makeWakeRing = () => {
+    const mat = new THREE.MeshBasicMaterial({
+      map: wakeTex,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0,
       side: THREE.DoubleSide,
       depthWrite: false,
-    }),
-  );
-  boatWake.rotation.x = -Math.PI / 2;
-  boatWake.position.set(-0.1, 0.03, 0);
-  boat.add(boatWake);
-
-  root.add(boat);
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const m = new THREE.Mesh(wakeGeo, mat);
+    m.rotation.x = -Math.PI / 2;
+    const g = new THREE.Group();
+    g.position.y = 0.272;
+    g.add(m);
+    root.add(g);
+    return { group: g, mat };
+  };
+  const wakeA = makeWakeRing();
+  const wakeB = makeWakeRing();
   let boatSpeedBoost = 0;
   registerActor(
     boat,
@@ -945,17 +981,30 @@ export async function buildDiorama({ paper, craftStyle = 'woodblock' }) {
     const bz = Math.sin(angle) * rz;
     const dx = -Math.sin(angle) * rx;
     const dz = Math.cos(angle) * rz;
-    boat.position.set(bx, 0.25 + Math.sin(t * 2.4) * 0.045, bz);
-    boat.rotation.y = Math.atan2(-dz, dx);
-    boat.rotation.z = Math.sin(t * 2.1) * 0.04;
-    const wakePulse = 0.92 + ((t * 0.9) % 1) * 0.25;
-    boatWake.scale.set(wakePulse, wakePulse, 1);
+    boat.position.set(bx, 0.275 + Math.sin(t * 2.4) * 0.025, bz);
+    const boatYaw = Math.atan2(-dz, dx);
+    boat.rotation.y = boatYaw;
+    boat.rotation.z = Math.sin(t * 2.1) * 0.038;
+
+    // Dual staggered smooth feathered wakes on flat water surface (0 -> peak -> 0 opacity)
+    const wakePeakOpacity = craftStyle === 'papercut' ? 0.38 : 0.62;
+    const updateWake = (wake, u) => {
+      const sc = 0.80 + u * 0.58;
+      wake.group.position.set(bx, 0.272, bz);
+      wake.group.rotation.y = boatYaw;
+      wake.group.scale.set(sc, 1, sc);
+      wake.mat.opacity = Math.sin(u * Math.PI) * wakePeakOpacity;
+    };
+    updateWake(wakeA, (t * 0.42) % 1);
+    updateWake(wakeB, (t * 0.42 + 0.5) % 1);
 
     // 2. Breathing shoreline foam rings
-    const f1 = 1 + Math.sin(t * 1.4) * 0.025;
+    const f1 = 1 + Math.sin(t * 1.4) * 0.022;
     foamInner.scale.set(f1, f1, 1);
-    const f2 = 1 + Math.sin(t * 1.4 - 1.1) * 0.032;
+    foamMatInner.opacity = (craftStyle === 'papercut' ? 0.22 : 0.36) + Math.sin(t * 1.4) * 0.08;
+    const f2 = 1 + Math.sin(t * 1.4 - 1.1) * 0.028;
     foamOuter.scale.set(f2, f2, 1);
+    foamMatOuter.opacity = (craftStyle === 'papercut' ? 0.14 : 0.22) + Math.sin(t * 1.4 - 1.1) * 0.06;
 
     // 3. Lighthouse rotating beacon
     const lhSpeed = t < lhSpinBoost ? 3.2 : 1.15;
