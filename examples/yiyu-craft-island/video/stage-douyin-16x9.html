@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>一鱼海岛工坊 · 24s 16:9 横版推广视频舞台</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #efe3cb;
+      font-family: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Songti SC", sans-serif;
+      position: relative;
+    }
+    #stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .paper-grade {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, rgba(255,245,222,0) 54%, rgba(24,24,27,0.28) 100%);
+    }
+    .frame-border {
+      position: absolute; inset: 18px; z-index: 5; pointer-events: none;
+      border: 2px solid rgba(252, 244, 228, 0.44);
+      border-radius: 12px;
+    }
+
+    /* Widescreen Top-Left Badge */
+    .act-pill {
+      position: absolute; top: 38px; left: 44px; z-index: 16;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 24px; border-radius: 999px;
+      background: rgba(252, 251, 247, 0.94); border: 1.5px solid rgba(24, 24, 27, 0.22);
+      color: #18181b; font-size: 22px; font-weight: 800; letter-spacing: 0.05em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+    }
+    .act-dot { width: 11px; height: 11px; border-radius: 50%; background: #d97706; flex-shrink: 0; }
+
+    /* Compact Upper-Center Opening Hook Card (0.0 - 2.9s) */
+    .hook-overlay {
+      position: absolute; top: 72px; left: 0; right: 0; z-index: 18;
+      pointer-events: none; display: flex; justify-content: center; opacity: 0;
+    }
+    .hook-card {
+      width: min(980px, 84vw); padding: 22px 36px; border-radius: 22px; text-align: center;
+      background: rgba(252, 248, 238, 0.94);
+      border: 2px solid rgba(180, 83, 9, 0.38);
+      box-shadow: 0 22px 54px rgba(15, 10, 5, 0.30);
+    }
+    .hook-kicker {
+      display: inline-block; padding: 5px 16px; border-radius: 999px;
+      background: #18181b; color: #fcd34d;
+      font-size: 18px; font-weight: 800; letter-spacing: 0.08em; margin-bottom: 10px;
+    }
+    .hook-line1 {
+      font-size: 48px; font-weight: 900; color: #b91c1c; line-height: 1.15; letter-spacing: 0.02em;
+    }
+    .hook-line2 {
+      font-size: 40px; font-weight: 900; color: #18181b; line-height: 1.18; margin-top: 6px;
+    }
+
+    /* Compact Upper-Center Closing Open-Source CTA Card (19.0 - 24.0s) */
+    .cta-overlay {
+      position: absolute; top: 84px; left: 0; right: 0; z-index: 18;
+      pointer-events: none; display: flex; justify-content: center; opacity: 0;
+    }
+    .cta-card {
+      width: min(960px, 82vw); padding: 24px 38px; border-radius: 22px; text-align: center;
+      background: rgba(24, 24, 27, 0.92);
+      border: 2px solid rgba(251, 191, 36, 0.72);
+      box-shadow: 0 24px 62px rgba(0, 0, 0, 0.42);
+      color: #fef3c7;
+    }
+    .cta-kicker {
+      display: inline-block; padding: 5px 16px; border-radius: 999px;
+      background: #f59e0b; color: #18181b;
+      font-size: 18px; font-weight: 900; letter-spacing: 0.08em; margin-bottom: 10px;
+    }
+    .cta-title {
+      font-size: 44px; font-weight: 900; color: #ffffff; line-height: 1.18; letter-spacing: 0.03em;
+    }
+    .cta-cmd {
+      margin: 14px auto 12px; padding: 12px 20px; border-radius: 12px;
+      background: #09090b; border: 1.5px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 25px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta-sub {
+      font-size: 23px; font-weight: 700; color: #e4e4e7; margin-bottom: 14px;
+    }
+    .cta-pill {
+      display: inline-block; padding: 10px 24px; border-radius: 999px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #18181b; font-size: 22px; font-weight: 900;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.32);
+    }
+
+    /* Centered Bottom Widescreen Subtitle */
+    .subtitle-wrap {
+      position: absolute; bottom: 44px; left: 100px; right: 100px; z-index: 20;
+      pointer-events: none; display: flex; justify-content: center; opacity: 0;
+    }
+    .subtitle-box {
+      padding: 14px 30px; border-radius: 16px;
+      background: rgba(16, 16, 20, 0.88);
+      border: 2px solid rgba(251, 191, 36, 0.72);
+      color: #ffffff; font-size: 32px; font-weight: 900; line-height: 1.3;
+      letter-spacing: 0.02em; text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.36);
+    }
+    .subtitle-box .hl { color: #fcd34d; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/build/three.module.js",
+      "three/addons/": "../vendor/three/examples/jsm/",
+      "papercraft/": "../"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="paper-grade"></div>
+  <div class="frame-border"></div>
+
+  <div id="actPill" class="act-pill"><span class="act-dot"></span><span id="actLabel">01 / 04 · 榫卯木艺</span></div>
+
+  <div id="hookOverlay" class="hook-overlay">
+    <div class="hook-card">
+      <div class="hook-kicker">开源 3D 手工微缩引擎 · YIYU CRAFT 3D</div>
+      <div class="hook-line1">别再拿 AI 视频抽卡了</div>
+      <div class="hook-line2">让 AI 搭座真 3D 手工岛</div>
+    </div>
+  </div>
+
+  <div id="ctaOverlay" class="cta-overlay">
+    <div class="cta-card">
+      <div class="cta-kicker">MIT 开源免费 · 现已上线</div>
+      <div class="cta-title">一行命令装进你的 AI</div>
+      <div class="cta-cmd">npx skills add yiyu-works/yiyu-craft-3d</div>
+      <div class="cta-sub">网页交互 + 宣传片 + 小红书套图一次全出</div>
+      <div class="cta-pill">点赞收藏 · 评论区扣「3D」领在线试玩</div>
+    </div>
+  </div>
+
+  <div id="subtitleWrap" class="subtitle-wrap">
+    <div id="subtitleBox" class="subtitle-box"></div>
+  </div>
+
+  <script type="module">
+    import { createMiniatureStage } from '../stage-scene.js';
+    import { getThemeById } from '../themes.js';
+
+    const stageEl = document.getElementById('stage');
+    const engine = await createMiniatureStage({ container: stageEl, craftOverride: 'woodblock' });
+
+    const actPill = document.getElementById('actPill');
+    const actLabel = document.getElementById('actLabel');
+    const hookOverlay = document.getElementById('hookOverlay');
+    const ctaOverlay = document.getElementById('ctaOverlay');
+    const subtitleWrap = document.getElementById('subtitleWrap');
+    const subtitleBox = document.getElementById('subtitleBox');
+    const gradeEl = document.querySelector('.paper-grade');
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeInOut = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    const ACTS = [
+      // 0-3s Hook + Instant Day->Night contrast snap at 1.55s
+      {
+        start: 0.00, end: 1.55, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: 'YIYU CRAFT 3D · 实时真三维微缩场景',
+        cam0: [-3.6, 7.2, 13.6], tgt0: [-0.6, 1.7, -0.4],
+        cam1: [-1.8, 5.4, 10.4], tgt1: [-0.6, 1.7, -0.4],
+      },
+      {
+        start: 1.55, end: 3.00, craft: 'papercut', theme: 'obsidian-museum',
+        pill: '瞬间切换 · 暗夜镂空光影灯箱',
+        cam0: [-1.8, 5.4, 10.4], tgt0: [0.2, 1.7, -0.4],
+        cam1: [2.2, 6.0, 11.8], tgt1: [0.2, 1.7, -0.4],
+      },
+      // 3-12s Beat-synced 4-Craft Fast Cuts (~2.25s each)
+      {
+        start: 3.00, end: 5.25, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: '01 / 04 · 榫卯木艺微缩模型',
+        cam0: [3.6, 9.6, 16.2], tgt0: [0.2, 1.5, -0.2],
+        cam1: [-2.8, 7.4, 13.2], tgt1: [0.2, 1.5, -0.2],
+      },
+      {
+        start: 5.25, end: 7.50, craft: 'cardstock', theme: 'xuan-classic',
+        pill: '02 / 04 · 水彩卡纸手剪立体书',
+        cam0: [-6.6, 6.2, 11.4], tgt0: [0.0, 1.5, -0.3],
+        cam1: [-2.0, 6.8, 12.6], tgt1: [0.0, 1.5, -0.3],
+      },
+      {
+        start: 7.50, end: 9.75, craft: 'papercut', theme: 'obsidian-museum',
+        pill: '03 / 04 · 暗夜纸雕美术馆灯箱',
+        cam0: [9.4, 5.6, 9.8], tgt0: [1.4, 1.8, -0.5],
+        cam1: [4.4, 6.4, 12.4], tgt1: [1.4, 1.8, -0.5],
+      },
+      {
+        start: 9.75, end: 12.00, craft: 'clay', theme: 'nordic-forest',
+        pill: '04 / 04 · 软陶黏土 + 羊毛毡',
+        cam0: [-4.4, 8.6, 13.8], tgt0: [0.2, 1.4, -0.2],
+        cam1: [1.8, 8.8, 14.4], tgt1: [0.2, 1.4, -0.2],
+      },
+      // 12-19s Close-Up Craft Proof
+      {
+        start: 12.00, end: 15.50, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: '细节实拍 · 书屋牌匾 × 橘猫编辑',
+        cam0: [-2.6, 3.4, 5.6], tgt0: [-1.75, 2.05, 0.35],
+        cam1: [-1.0, 3.1, 5.0], tgt1: [-1.65, 2.00, 0.45],
+      },
+      {
+        start: 15.50, end: 17.10, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: '细节实拍 · 提灯的一鱼船长',
+        cam0: [2.5, 3.0, 6.4], tgt0: [1.55, 1.65, 2.9],
+        cam1: [2.0, 2.8, 5.8], tgt1: [1.55, 1.65, 2.9],
+      },
+      {
+        start: 17.10, end: 19.00, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: '细节实拍 · 绕岛帆船 × 涟漪水波',
+        cam0: [12.4, 4.6, 7.6], tgt0: [7.8, 1.0, 0.9],
+        cam1: [10.8, 5.0, 9.8], tgt1: [6.8, 1.0, 3.3],
+      },
+      // 19-24s Open-Source CTA Showcase
+      {
+        start: 19.00, end: 24.00, craft: 'woodblock', theme: 'yiyu-paper',
+        pill: 'YIYU CRAFT 3D · MIT 开源发布',
+        cam0: [2.4, 10.2, 16.8], tgt0: [0.2, 2.2, 0.0],
+        cam1: [-2.4, 11.0, 18.0], tgt1: [0.2, 2.2, 0.0],
+      },
+    ];
+
+    const SUBTITLES = [
+      { start: 0.15, end: 2.90, html: '别再抽卡了！让 AI 直接搭座 <span class="hl">真 3D 手工岛</span>' },
+      { start: 3.10, end: 5.15, html: '一键切换 <span class="hl">榫卯木艺</span> 质感' },
+      { start: 5.35, end: 7.40, html: '<span class="hl">水彩卡纸</span> 手剪立体书' },
+      { start: 7.60, end: 9.65, html: '<span class="hl">暗夜纸雕</span> 美术馆灯箱' },
+      { start: 9.85, end: 11.90, html: '<span class="hl">软陶黏土</span> 配羊毛毡氛围！' },
+      { start: 12.15, end: 15.35, html: '推近看细节：书屋牌匾与 <span class="hl">戴眼镜的橘猫编辑</span>' },
+      { start: 15.65, end: 18.80, html: '提灯的 <span class="hl">一鱼船长</span>，还有绕岛巡游的帆船水波' },
+      { start: 19.10, end: 23.75, html: '全套已开源 · <span class="hl">一行命令装进 AI</span><br>评论区扣「3D」领在线试玩' },
+    ];
+
+    let curCraft = '';
+    async function seek(sec) {
+      const act = ACTS.find((a) => sec >= a.start && sec < a.end) || ACTS[ACTS.length - 1];
+      if (act.craft !== curCraft) {
+        await engine.setCraftStyle(act.craft);
+        curCraft = act.craft;
+      }
+      const th = getThemeById(act.theme);
+      if (th) {
+        stageEl.style.filter = th.stageFilter || 'none';
+        if (gradeEl && th.vignette) gradeEl.style.background = th.vignette;
+        if (th.lighting) engine.applyThemeOverride(th.lighting);
+      }
+
+      const u = easeInOut((sec - act.start) / (act.end - act.start));
+      const pos = act.cam0.map((v, i) => lerp(v, act.cam1[i], u));
+      const tgt = act.tgt0.map((v, i) => lerp(v, act.tgt1[i], u));
+      engine.setCamera(pos, tgt);
+      engine.renderAtTime(sec);
+
+      actLabel.textContent = act.pill;
+      actPill.style.opacity = sec >= 0.12 ? '1' : '0';
+
+      if (sec < 2.95) {
+        const op = sec < 2.55 ? clamp01(sec / 0.25) : clamp01((2.95 - sec) / 0.4);
+        hookOverlay.style.opacity = op.toFixed(3);
+      } else {
+        hookOverlay.style.opacity = '0';
+      }
+
+      if (sec >= 18.95) {
+        const op = clamp01((sec - 18.95) / 0.35);
+        ctaOverlay.style.opacity = op.toFixed(3);
+      } else {
+        ctaOverlay.style.opacity = '0';
+      }
+
+      const sub = SUBTITLES.find((s) => sec >= s.start && sec <= s.end);
+      if (sub) {
+        subtitleWrap.style.opacity = '1';
+        subtitleBox.innerHTML = sub.html;
+      } else {
+        subtitleWrap.style.opacity = '0';
+      }
+    }
+
+    await seek(0);
+    window.__VIDEO__ = { seek, duration: 24.0 };
+    window.__PROMO__ = window.__VIDEO__;
+  </script>
+</body>
+</html>
