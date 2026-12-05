@@ -7,6 +7,10 @@
 <h1 align="center">Yiyu Craft 3D · 一鱼 3D 手工微缩创作工坊</h1>
 
 <p align="center">
+  <strong>中文</strong> &nbsp;|&nbsp; <a href="./README.en.md"><strong>English</strong></a>
+</p>
+
+<p align="center">
   <strong>4 种手工材质工艺 × 9 套策展色板 × 全离线内置 Three.js r187，一次建景自动化输出交互 3D 网页、16:9 & 9:16 有声宣传片与小红书 3:4 套图。</strong><br />
   基于 MIT 开源项目 <a href="https://github.com/lampooo/handcraft-3d-studio">lampooo/handcraft-3d-studio</a>（底座源自 <a href="https://github.com/xikhar/papercraft">xikhar/papercraft</a>）深度工程化升级
 </p>
@@ -15,7 +19,7 @@
   <a href="https://ui.yiyuworks.com/examples/yiyu-craft-island/"><strong>🏝️ 在线试玩 3D 海岛工坊</strong></a> &nbsp;·&nbsp;
   <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-16x9.mp4"><strong>🎬 1080p 有声演示片</strong></a> &nbsp;·&nbsp;
   <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-9x16.mp4"><strong>📱 9:16 竖屏版</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/yiyu-works/yiyu-craft-3d/releases/tag/v1.0.0"><strong>📦 Release v1.0.0</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/yiyu-works/yiyu-craft-3d/releases/tag/v1.1.0"><strong>📦 Release v1.1.0</strong></a> &nbsp;·&nbsp;
   <a href="https://yiyuworks.com"><strong>🌐 一鱼主页</strong></a>
 </p>
 
@@ -23,13 +27,13 @@
 
 ## 🎬 视频与交互实拍演示：《一鱼海岛工坊 · Yiyu Craft Island》
 
-全流程 **100% 纯代码实时渲染**（无外部生图 API、无 AI 视频抽卡），本地合成 `woodblock` 48kHz 立体声配乐 + 4 段非重叠中文口播字幕对齐：
+采用 **「AI 精抠手绘立牌精灵 × 精致 3D 建筑混合渲染」** 方案：8 套纯品红底精抠手绘角色与景物贴合榫卯木构、旋转灯塔与双帆探索船，搭配离线合成 `woodblock` 48kHz 立体声配乐 + 4 段非重叠中文口播字幕对齐：
 
 <p align="center">
   <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-16x9.mp4" title="点击在线播放 1080p 有声完整成片">
     <img src="./references/samples/yiyu-island-preview.gif" alt="一鱼海岛工坊 Yiyu Craft Island 3D 视频预览" width="840" />
   </a><br />
-  <sub>👆 点击动图直连播放 <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-16x9.mp4"><strong>16:9 1080p 有声完整成片 (MP4)</strong></a> &nbsp;·&nbsp; <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-9x16.mp4"><strong>9:16 竖屏成片 (MP4)</strong></a> &nbsp;·&nbsp; <a href="https://ui.yiyuworks.com/examples/yiyu-craft-island/"><strong>浏览器在线试玩交互 3D 场景</strong></a> &nbsp;·&nbsp; <a href="https://github.com/yiyu-works/yiyu-craft-3d/releases/tag/v1.0.0"><strong>GitHub Release v1.0.0 原片下载</strong></a></sub>
+  <sub>👆 点击动图直连播放 <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-16x9.mp4"><strong>16:9 1080p 有声完整成片 (MP4)</strong></a> &nbsp;·&nbsp; <a href="https://ui.yiyuworks.com/examples/yiyu-craft-3d-demo-9x16.mp4"><strong>9:16 竖屏成片 (MP4)</strong></a> &nbsp;·&nbsp; <a href="https://ui.yiyuworks.com/examples/yiyu-craft-island/"><strong>浏览器在线试玩交互 3D 场景</strong></a> &nbsp;·&nbsp; <a href="https://github.com/yiyu-works/yiyu-craft-3d/releases/tag/v1.1.0"><strong>GitHub Release v1.1.0 原片下载</strong></a></sub>
 </p>
 
 ### 小红书 3:4 四联图文套图（`1242×1656` 批量出图效果）

@@ -85,6 +85,14 @@
     }
     .view-btn:hover { background: var(--btn-bg); }
     .view-btn.active { background: var(--accent); color: #fdf4e4; }
+    .view-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+    .ctrl-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--btn-bg); color: var(--ink-muted); font-family: inherit;
+      font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+    }
+    .ctrl-btn:hover { color: var(--ink); }
+    .ctrl-btn.active { background: var(--ink); color: #fdf4e4; border-color: var(--ink); }
 
     .hotspot-card {
       position: fixed; right: 24px; bottom: 88px; z-index: 25;
@@ -179,6 +187,9 @@
       onViewChange(id) {
         viewBar.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
       },
+      onAutoOrbitChange(active) {
+        orbitBtn?.classList.toggle('active', active);
+      },
     });
 
     // Camera view bookmarks
@@ -190,6 +201,92 @@
       btn.addEventListener('click', () => stageApi.flyToView(v.id));
       viewBar.appendChild(btn);
     });
+
+    const sep = document.createElement('span');
+    sep.className = 'view-sep';
+    viewBar.appendChild(sep);
+
+    let autoOrbitOn = false;
+    const orbitBtn = document.createElement('button');
+    orbitBtn.className = 'ctrl-btn';
+    orbitBtn.textContent = '自动巡游';
+    orbitBtn.addEventListener('click', () => {
+      autoOrbitOn = !autoOrbitOn;
+      const actual = stageApi.setAutoOrbit(autoOrbitOn);
+      autoOrbitOn = actual;
+      orbitBtn.classList.toggle('active', actual);
+    });
+    viewBar.appendChild(orbitBtn);
+
+    // Optional Procedural Web Audio Ocean + Craft Chime Ambience (muted by default)
+    let audioCtx = null;
+    let audioGain = null;
+    let chimeTimer = null;
+    let soundOn = false;
+    const soundBtn = document.createElement('button');
+    soundBtn.className = 'ctrl-btn';
+    soundBtn.textContent = '工坊音效';
+    const CRAFT_SCALES = {
+      woodblock: [587.33, 659.25, 783.99, 880.0, 1046.5],
+      cardstock: [523.25, 659.25, 783.99, 987.77, 1174.66],
+      papercut: [440.0, 523.25, 659.25, 783.99, 987.77],
+      clay: [493.88, 587.33, 739.99, 880.0, 1174.66],
+    };
+    function toggleAmbience() {
+      soundOn = !soundOn;
+      soundBtn.classList.toggle('active', soundOn);
+      if (soundOn) {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          audioGain = audioCtx.createGain();
+          audioGain.gain.value = 0.08;
+          audioGain.connect(audioCtx.destination);
+          // Filtered pink-ish coastal breeze loop
+          const len = audioCtx.sampleRate * 2;
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            data[i] = (last + 0.02 * w) / 1.02;
+            last = data[i];
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 320;
+          src.connect(lp);
+          lp.connect(audioGain);
+          src.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.15);
+        clearInterval(chimeTimer);
+        chimeTimer = setInterval(() => {
+          if (!soundOn || !audioCtx) return;
+          const notes = CRAFT_SCALES[stageApi.craftStyle] || CRAFT_SCALES.woodblock;
+          const freq = notes[Math.floor(Math.random() * notes.length)];
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = stageApi.craftStyle === 'woodblock' ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.04, audioCtx.currentTime + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.1);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 1.15);
+        }, 1600);
+      } else if (audioCtx && audioGain) {
+        audioGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.15);
+        clearInterval(chimeTimer);
+      }
+    }
+    soundBtn.addEventListener('click', toggleAmbience);
+    viewBar.appendChild(soundBtn);
 
     // 4-Craft style switcher
     const CRAFT_OPTIONS = [

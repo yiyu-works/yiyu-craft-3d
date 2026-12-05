@@ -8,6 +8,7 @@ import { paperTextures } from 'papercraft/lib/paperkit-3d.js';
 import { SCENE_META, CAMERA_VIEWS } from './scene-data.js';
 import { buildDiorama } from './scene-builder.js';
 import { getThemeById } from './themes.js';
+import { preloadAllSprites } from './sprite-card.js';
 
 const CRAFT_STYLE_ALIASES = {
   cardstock: 'cardstock',
@@ -51,7 +52,7 @@ const CRAFT_PRESETS = {
   },
 };
 
-export async function createMiniatureStage({ container, craftOverride, onHotspotSelect, onViewChange } = {}) {
+export async function createMiniatureStage({ container, craftOverride, onHotspotSelect, onViewChange, onAutoOrbitChange } = {}) {
   const qs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const requestedCraft = craftOverride || qs?.get('craft') || SCENE_META.craftStyle;
   let craftStyle = CRAFT_STYLE_ALIASES[requestedCraft] || 'cardstock';
@@ -87,6 +88,14 @@ export async function createMiniatureStage({ container, craftOverride, onHotspot
   controls.maxPolarAngle = Math.PI * 0.48;
   controls.minPolarAngle = 0.14;
   controls.target.set(...initView.target);
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 0.72;
+  controls.addEventListener('start', () => {
+    if (controls.autoRotate) {
+      controls.autoRotate = false;
+      onAutoOrbitChange?.(false);
+    }
+  });
   controls.update();
 
   const hemiLight = new THREE.HemisphereLight(preset.hemiSky, preset.hemiGround, preset.hemiIntensity);
@@ -131,6 +140,9 @@ export async function createMiniatureStage({ container, craftOverride, onHotspot
   rimBoard.receiveShadow = true;
   plinthGroup.add(rimBoard);
   scene.add(plinthGroup);
+
+  // Preload illustrated sprite cutouts cleanly before building diorama
+  await preloadAllSprites();
 
   // Build user diorama content
   let diorama = await buildDiorama({ paper, craftStyle, scene, renderer });
@@ -300,9 +312,15 @@ export async function createMiniatureStage({ container, craftOverride, onHotspot
     },
     renderAtTime(sec, activeFocus = -1) {
       manualRender = true;
+      controls.autoRotate = false;
       simTime = sec;
       if (typeof diorama.updateIdle === 'function') diorama.updateIdle(sec, 1, activeFocus);
       renderFrame();
+    },
+    setAutoOrbit(enabled) {
+      controls.autoRotate = Boolean(enabled) && !manualRender;
+      onAutoOrbitChange?.(controls.autoRotate);
+      return controls.autoRotate;
     },
     applyThemeOverride,
     applyThemeById,

@@ -1,0 +1,42 @@
+{
+  "yiyu_captain": {
+    "file": "./assets/sprites/yiyu_captain.png",
+    "width": 266,
+    "height": 440
+  },
+  "reading_cat": {
+    "file": "./assets/sprites/reading_cat.png",
+    "width": 363,
+    "height": 333
+  },
+  "seagull_glide": {
+    "file": "./assets/sprites/seagull_glide.png",
+    "width": 437,
+    "height": 237
+  },
+  "yiyu_fish_emblem": {
+    "file": "./assets/sprites/yiyu_fish_emblem.png",
+    "width": 293,
+    "height": 399
+  },
+  "pine_watercolor": {
+    "file": "./assets/sprites/pine_watercolor.png",
+    "width": 425,
+    "height": 418
+  },
+  "flower_bush": {
+    "file": "./assets/sprites/flower_bush.png",
+    "width": 338,
+    "height": 254
+  },
+  "stone_lantern": {
+    "file": "./assets/sprites/stone_lantern.png",
+    "width": 174,
+    "height": 348
+  },
+  "wooden_mailbox_books": {
+    "file": "./assets/sprites/wooden_mailbox_books.png",
+    "width": 312,
+    "height": 358
+  }
+}

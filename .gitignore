@@ -5,4 +5,5 @@ __pycache__/
 *.local
 examples/*/outputs/
 examples/*/_work_*
+examples/*/assets/sheets/
 
